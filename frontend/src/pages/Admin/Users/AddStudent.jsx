@@ -33,7 +33,6 @@ export default function AddStudent() {
     const fetchDepartments = async () => {
       try {
         const res = await getDepartments();
-        // الاستجابة قد تكون { data: [...] } أو المصفوفة مباشرة
         const departmentsData = res?.data || res;
         setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
       } catch (err) {
@@ -57,7 +56,7 @@ export default function AddStudent() {
             university_id: userData.university_id || "",
             major: userData.major || "",
             department_id: userData.department_id || "",
-            role_id: userData.role_id || 5,
+            role_id: userData.role_id || 2,
             status: userData.status || "active",
           });
         } catch (err) {
@@ -74,17 +73,25 @@ export default function AddStudent() {
     if (statusMessage.text) setStatusMessage({ type: "", text: "" });
   };
 
+  // إرسال النموذج الفردي
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setErrors({});
     setStatusMessage({ type: "", text: "" });
+
+    // تحويل university_id إلى نص قبل الإرسال
+    const formToSend = {
+      ...form,
+      university_id: String(form.university_id || ""),
+    };
+
     try {
       if (id) {
-        await updateUser(id, form);
+        await updateUser(id, formToSend);
         setStatusMessage({ type: "success", text: "تم تحديث الطالب بنجاح" });
       } else {
-        await createUser(form);
+        await createUser(formToSend);
         setStatusMessage({ type: "success", text: "تمت إضافة الطالب بنجاح" });
         setForm({
           name: "",
@@ -94,7 +101,7 @@ export default function AddStudent() {
           university_id: "",
           major: "",
           department_id: "",
-          role_id: 5,
+          role_id: 2,
           status: "active",
         });
       }
@@ -137,35 +144,84 @@ export default function AddStudent() {
         const workbook = XLSX.read(arrayBuffer, { type: "array" });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
-        const rows = XLSX.utils.sheet_to_json(worksheet);
-
+        
+        // قراءة البيانات مع دعم وجود رأس أو بدونه
+        let rows = XLSX.utils.sheet_to_json(worksheet);
+        
         if (rows.length === 0) {
           alert("الملف فارغ أو لا يحتوي على بيانات");
           setBulkLoading(false);
           return;
         }
 
-        // بناء خريطة اسم القسم -> ID
-        const departmentMap = {};
-        departments.forEach(dept => {
-          departmentMap[dept.name] = dept.id;
+        // تنظيف أسماء الأعمدة من المسافات الزائدة
+        const cleanRows = rows.map(row => {
+          const clean = {};
+          Object.keys(row).forEach(key => {
+            const cleanKey = key.trim();
+            clean[cleanKey] = row[key];
+          });
+          return clean;
         });
 
-        const students = rows.map((row) => ({
-          name: row["الاسم الكامل"] || row["name"] || "",
-          email: row["البريد الإلكتروني"] || row["email"] || "",
-          password: row["كلمة المرور"] || row["password"] || "12345678",
-          password_confirmation: row["كلمة المرور"] || row["password"] || "12345678",
-          university_id: row["الرقم الجامعي"] || row["university_id"] || "",
-          major: row["التخصص"] || row["major"] || "",
-          department_id: departmentMap[row["القسم"]] || null,
-          role_id: 5,
-          status: "active",
-        }));
+        // بناء خريطة اسم القسم -> ID (مع تجاهل حالة الأحرف والمسافات)
+        const departmentMap = {};
+        departments.forEach(dept => {
+          const normalizedName = dept.name.trim();
+          departmentMap[normalizedName] = dept.id;
+          departmentMap[normalizedName.toLowerCase()] = dept.id;
+        });
 
-        const validStudents = students.filter(s => s.name && s.email && s.university_id && s.department_id && s.major);
+        const students = cleanRows.map((row) => {
+          // محاولة قراءة الأعمدة بأسماء مختلفة
+          const deptName = (row["القسم"] || row["قسم"] || row["department"] || "").trim();
+          let departmentId = departmentMap[deptName];
+          if (!departmentId) departmentId = departmentMap[deptName.toLowerCase()];
+          
+          return {
+            name: row["الاسم الكامل"] || row["الاسم"] || row["name"] || "",
+            email: row["البريد الإلكتروني"] || row["البريد"] || row["email"] || "",
+            password: row["كلمة المرور"] || row["password"] || "12345678",
+            password_confirmation: row["كلمة المرور"] || row["password"] || "12345678",
+            university_id: String(row["الرقم الجامعي"] || row["university_id"] || ""),
+            major: row["التخصص"] || row["major"] || "",
+            department_id: departmentId,
+            role_id: 2,
+            status: "active",
+          };
+        });
+
+        // التحقق من صحة كل طالب مع تسجيل الأخطاء التفصيلية
+        const validStudents = [];
+        const invalidStudents = [];
+
+        students.forEach((student, idx) => {
+          const missing = [];
+          if (!student.name) missing.push("الاسم الكامل");
+          if (!student.email) missing.push("البريد الإلكتروني");
+          if (!student.university_id) missing.push("الرقم الجامعي");
+          if (!student.department_id) missing.push("القسم (غير موجود أو غير مطابق)");
+          if (!student.major) missing.push("التخصص");
+
+          if (missing.length === 0) {
+            validStudents.push(student);
+          } else {
+            invalidStudents.push({ 
+              row: idx + 2, 
+              email: student.email || "غير معروف", 
+              missing 
+            });
+          }
+        });
+
+        if (invalidStudents.length > 0) {
+          const errorDetails = invalidStudents.map(s => 
+            `الصف ${s.row}: ${s.email} - ناقص: ${s.missing.join(", ")}`
+          ).join("\n");
+          alert(`البيانات غير كاملة في بعض الصفوف:\n${errorDetails}`);
+        }
+
         if (validStudents.length === 0) {
-          alert("بيانات غير كاملة: تأكد من وجود الاسم، البريد، الرقم الجامعي، القسم، التخصص");
           setBulkLoading(false);
           return;
         }
@@ -187,7 +243,7 @@ export default function AddStudent() {
         if (successList.length) setFile(null);
       } catch (err) {
         console.error(err);
-        alert("حدث خطأ أثناء معالجة الملف");
+        alert("حدث خطأ أثناء معالجة الملف: " + err.message);
       } finally {
         setBulkLoading(false);
       }
@@ -354,7 +410,7 @@ export default function AddStudent() {
               ❌ فشلت إضافة {bulkResults.errors.length} طالب
               <ul>
                 {bulkResults.errors.map((e, idx) => (
-                  <li key={idx}>{e.email} : {e.error}</li>
+                  <li key={idx}><strong>{e.email}</strong> : {e.error}</li>
                 ))}
               </ul>
             </div>

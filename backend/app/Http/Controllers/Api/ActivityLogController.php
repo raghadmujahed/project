@@ -3,37 +3,67 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\ActivityLogResource;
-use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Spatie\Activitylog\Models\Activity;
 
 class ActivityLogController extends Controller
 {
-    public function __construct()
-    {
-        $this->authorizeResource(ActivityLog::class, 'activity_log');
-    }
-
     public function index(Request $request)
     {
-        $query = ActivityLog::with('user');
-        if ($request->has('user_id')) $query->where('user_id', $request->user_id);
-        if ($request->has('action')) $query->where('action', $request->action);
-        if ($request->has('from_date')) $query->whereDate('created_at', '>=', $request->from_date);
-        if ($request->has('to_date')) $query->whereDate('created_at', '<=', $request->to_date);
-        
+        $query = Activity::with('causer');
+
+
+    $query = Activity::with(['causer']); // 👈 أهم سطر
+
+    if ($request->filled('user_id')) {
+        $query->where('causer_id', $request->user_id);
+    }
+
+  
+
+    $logs = $query->latest()->paginate(15);
+
+    return response()->json($logs);
+
+
+        // فلترة حسب المستخدم
+     
+
+        // فلترة حسب الحدث (login / created ...)
+        if ($request->action) {
+            $query->where(function ($q) use ($request) {
+                $q->where('event', 'like', "%{$request->action}%")
+                  ->orWhere('log_name', 'like', "%{$request->action}%")
+                  ->orWhere('description', 'like', "%{$request->action}%");
+            });
+        }
+
+        // فلترة بالتاريخ
+        if ($request->from_date) {
+            $query->whereDate('created_at', '>=', $request->from_date);
+        }
+
+        if ($request->to_date) {
+            $query->whereDate('created_at', '<=', $request->to_date);
+        }
+
         $logs = $query->latest()->paginate($request->per_page ?? 15);
-        return ActivityLogResource::collection($logs);
+
+        return response()->json($logs);
     }
 
-    public function show(ActivityLog $activityLog)
+    public function show($id)
     {
-        return new ActivityLogResource($activityLog->load(['user', 'details']));
+        $log = Activity::with('causer')->findOrFail($id);
+
+        return response()->json($log);
     }
 
-    public function destroy(ActivityLog $activityLog)
+    public function destroy($id)
     {
-        $activityLog->delete();
+        $log = Activity::findOrFail($id);
+        $log->delete();
+
         return response()->json(['message' => 'تم حذف السجل']);
     }
 }

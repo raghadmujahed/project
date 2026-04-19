@@ -10,14 +10,17 @@ export default function AddCounselor() {
   const [activeTab, setActiveTab] = useState("single");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [statusMessage, setStatusMessage] = useState({ type: "", text: "" });
   const [trainingSites, setTrainingSites] = useState([]);
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
     password_confirmation: "",
     training_site_id: "",
-    role_id: 6,
+    role_id: 5,          // مرشد (تم التعديل من 6 إلى 5)
+    status: "active",
   });
 
   const [file, setFile] = useState(null);
@@ -25,12 +28,13 @@ export default function AddCounselor() {
   const [bulkResults, setBulkResults] = useState({ success: [], errors: [] });
   const isEditMode = !!id;
 
-  // جلب قائمة أماكن التدريب
+  // جلب أماكن التدريب
   useEffect(() => {
     const fetchSites = async () => {
       try {
         const res = await getTrainingSites();
-        setTrainingSites(res.data || []);
+        const sitesData = res?.data || res;
+        setTrainingSites(Array.isArray(sitesData) ? sitesData : []);
       } catch (err) {
         console.error("فشل جلب أماكن التدريب", err);
       }
@@ -38,6 +42,7 @@ export default function AddCounselor() {
     fetchSites();
   }, []);
 
+  // جلب بيانات المرشد للتعديل
   useEffect(() => {
     if (id) {
       const fetchUser = async () => {
@@ -46,10 +51,12 @@ export default function AddCounselor() {
           setForm({
             name: userData.name || "",
             email: userData.email || "",
+            phone: userData.phone || "",
             password: "",
             password_confirmation: "",
             training_site_id: userData.training_site_id || "",
-            role_id: userData.role_id || 6,
+            role_id: userData.role_id || 5,
+            status: userData.status || "active",
           });
         } catch (err) {
           console.error(err);
@@ -62,22 +69,38 @@ export default function AddCounselor() {
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: null });
+    if (statusMessage.text) setStatusMessage({ type: "", text: "" });
   };
 
+  // إضافة أو تحديث فردي
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setErrors({});
+    setStatusMessage({ type: "", text: "" });
+
     try {
       if (id) {
         await updateUser(id, form);
+        setStatusMessage({ type: "success", text: "تم تحديث المرشد بنجاح" });
+        setTimeout(() => navigate("/admin/users"), 1500);
       } else {
         await createUser(form);
+        setStatusMessage({ type: "success", text: "تمت إضافة المرشد بنجاح" });
+        setForm({
+          name: "", email: "", phone: "", password: "", password_confirmation: "",
+          training_site_id: "", role_id: 5, status: "active",
+        });
+        setTimeout(() => navigate("/admin/users"), 1500);
       }
-      navigate("/admin/users");
     } catch (err) {
-      if (err.response?.data?.errors) setErrors(err.response.data.errors);
-      else alert("حدث خطأ أثناء حفظ المستخدم");
+      if (err.response?.data?.errors) {
+        setErrors(err.response.data.errors);
+        const errorMessages = Object.values(err.response.data.errors).flat().join(", ");
+        setStatusMessage({ type: "error", text: `فشل الحفظ: ${errorMessages}` });
+      } else {
+        setStatusMessage({ type: "error", text: "حدث خطأ غير متوقع" });
+      }
     } finally {
       setLoading(false);
     }
@@ -87,6 +110,7 @@ export default function AddCounselor() {
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
     setBulkResults({ success: [], errors: [] });
+    setStatusMessage({ type: "", text: "" });
   };
 
   const processExcel = async () => {
@@ -96,15 +120,16 @@ export default function AddCounselor() {
     }
     setBulkLoading(true);
     setBulkResults({ success: [], errors: [] });
+    setStatusMessage({ type: "", text: "" });
 
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
-        const binaryData = evt.target.result;
-        const workbook = XLSX.read(binaryData, { type: "binary" });
+        const arrayBuffer = evt.target.result;
+        const workbook = XLSX.read(arrayBuffer, { type: "array" });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
-        const rows = XLSX.utils.sheet_to_json(worksheet);
+        let rows = XLSX.utils.sheet_to_json(worksheet);
 
         if (rows.length === 0) {
           alert("الملف فارغ أو لا يحتوي على بيانات");
@@ -112,28 +137,70 @@ export default function AddCounselor() {
           return;
         }
 
-        // بناء خريطة اسم المكان -> ID
-        const siteNameToId = {};
-        trainingSites.forEach(site => {
-          siteNameToId[site.name] = site.id;
+        // تنظيف أسماء الأعمدة من المسافات الزائدة
+        const cleanRows = rows.map(row => {
+          const clean = {};
+          Object.keys(row).forEach(key => {
+            const cleanKey = key.trim();
+            clean[cleanKey] = row[key];
+          });
+          return clean;
         });
 
-        const counselors = rows.map((row) => {
-          const siteName = row["مكان العمل"] || row["institution_name"] || "";
+        // بناء خريطة اسم موقع التدريب -> ID (مع تجاهل حالة الأحرف)
+        const siteMap = {};
+        trainingSites.forEach(site => {
+          const normalized = site.name.trim();
+          siteMap[normalized] = site.id;
+          siteMap[normalized.toLowerCase()] = site.id;
+        });
+
+        const counselors = cleanRows.map(row => {
+          let siteName = (row["مكان العمل"] || row["institution_name"] || row["المدرسة"] || "").trim();
+          let trainingSiteId = siteMap[siteName];
+          if (!trainingSiteId) trainingSiteId = siteMap[siteName.toLowerCase()];
+
           return {
             name: row["الاسم الكامل"] || row["name"] || "",
             email: row["البريد الإلكتروني"] || row["email"] || "",
+            phone: row["رقم الهاتف"] || row["phone"] || "",
             password: row["كلمة المرور"] || row["password"] || "12345678",
             password_confirmation: row["كلمة المرور"] || row["password"] || "12345678",
-            training_site_id: siteNameToId[siteName] || null,
-            role_id: 6,
+            training_site_id: trainingSiteId,
+            role_id: 5,
             status: "active",
           };
         });
 
-        const validCounselors = counselors.filter(c => c.name && c.email && c.training_site_id);
+        // التحقق من صحة البيانات
+        const validCounselors = [];
+        const invalidCounselors = [];
+
+        counselors.forEach((counselor, idx) => {
+          const missing = [];
+          if (!counselor.name) missing.push("الاسم الكامل");
+          if (!counselor.email) missing.push("البريد الإلكتروني");
+          if (!counselor.training_site_id) missing.push("مكان العمل (غير موجود أو غير مطابق)");
+
+          if (missing.length === 0) {
+            validCounselors.push(counselor);
+          } else {
+            invalidCounselors.push({
+              row: idx + 2,
+              email: counselor.email || "غير معروف",
+              missing,
+            });
+          }
+        });
+
+        if (invalidCounselors.length > 0) {
+          const errorDetails = invalidCounselors.map(c =>
+            `الصف ${c.row}: ${c.email} - ناقص: ${c.missing.join(", ")}`
+          ).join("\n");
+          alert(`البيانات غير كاملة في بعض الصفوف:\n${errorDetails}`);
+        }
+
         if (validCounselors.length === 0) {
-          alert("لا توجد بيانات صالحة (تأكد من وجود الاسم، البريد، ومكان العمل المطابق لأحد الأماكن المسجلة)");
           setBulkLoading(false);
           return;
         }
@@ -155,12 +222,12 @@ export default function AddCounselor() {
         if (successList.length) setFile(null);
       } catch (err) {
         console.error(err);
-        alert("حدث خطأ أثناء معالجة الملف");
+        alert("حدث خطأ أثناء معالجة الملف: " + err.message);
       } finally {
         setBulkLoading(false);
       }
     };
-    reader.readAsBinaryString(file);
+    reader.readAsArrayBuffer(file);
   };
 
   // وضع التعديل
@@ -171,6 +238,9 @@ export default function AddCounselor() {
           <h1>تعديل مرشد</h1>
           <button onClick={() => navigate("/admin/users")} className="btn-secondary">رجوع</button>
         </div>
+        {statusMessage.text && (
+          <div className={`status-message ${statusMessage.type}`}>{statusMessage.text}</div>
+        )}
         <form onSubmit={handleSubmit} className="form">
           <div className="form-group">
             <label>الاسم الكامل *</label>
@@ -181,6 +251,11 @@ export default function AddCounselor() {
             <label>البريد الإلكتروني *</label>
             <input type="email" name="email" value={form.email} onChange={handleChange} required />
             {errors.email && <span className="error">{errors.email[0]}</span>}
+          </div>
+          <div className="form-group">
+            <label>رقم الهاتف (اختياري)</label>
+            <input type="tel" name="phone" value={form.phone} onChange={handleChange} />
+            {errors.phone && <span className="error">{errors.phone[0]}</span>}
           </div>
           <div className="form-group">
             <label>مكان العمل *</label>
@@ -195,6 +270,7 @@ export default function AddCounselor() {
           <div className="form-group">
             <label>كلمة المرور (اتركها فارغة إذا لم ترد التغيير)</label>
             <input type="password" name="password" value={form.password} onChange={handleChange} />
+            {errors.password && <span className="error">{errors.password[0]}</span>}
           </div>
           <div className="form-group">
             <label>تأكيد كلمة المرور</label>
@@ -209,7 +285,7 @@ export default function AddCounselor() {
     );
   }
 
-  // وضع الإضافة
+  // وضع الإضافة (فردي / جماعي)
   return (
     <div className="user-form">
       <div className="page-header">
@@ -217,9 +293,23 @@ export default function AddCounselor() {
         <button onClick={() => navigate("/admin/users")} className="btn-secondary">رجوع</button>
       </div>
 
+      {statusMessage.text && (
+        <div className={`status-message ${statusMessage.type}`}>{statusMessage.text}</div>
+      )}
+
       <div className="tabs">
-        <button className={activeTab === "single" ? "tab-active" : "tab"} onClick={() => setActiveTab("single")}>إضافة مرشد واحد</button>
-        <button className={activeTab === "bulk" ? "tab-active" : "tab"} onClick={() => setActiveTab("bulk")}>رفع مجموعة من ملف Excel</button>
+        <button
+          className={activeTab === "single" ? "tab-active" : "tab"}
+          onClick={() => setActiveTab("single")}
+        >
+          إضافة مرشد واحد
+        </button>
+        <button
+          className={activeTab === "bulk" ? "tab-active" : "tab"}
+          onClick={() => setActiveTab("bulk")}
+        >
+          رفع مجموعة من ملف Excel
+        </button>
       </div>
 
       {activeTab === "single" && (
@@ -233,6 +323,11 @@ export default function AddCounselor() {
             <label>البريد الإلكتروني *</label>
             <input type="email" name="email" value={form.email} onChange={handleChange} required />
             {errors.email && <span className="error">{errors.email[0]}</span>}
+          </div>
+          <div className="form-group">
+            <label>رقم الهاتف (اختياري)</label>
+            <input type="tel" name="phone" value={form.phone} onChange={handleChange} />
+            {errors.phone && <span className="error">{errors.phone[0]}</span>}
           </div>
           <div className="form-group">
             <label>مكان العمل *</label>
@@ -266,13 +361,28 @@ export default function AddCounselor() {
           <ul>
             <li><strong>الاسم الكامل</strong> (مطلوب)</li>
             <li><strong>البريد الإلكتروني</strong> (مطلوب)</li>
-            <li><strong>مكان العمل</strong> (مطلوب، ويجب أن يتطابق مع اسم أحد أماكن التدريب المسجلة)</li>
+            <li><strong>رقم الهاتف</strong> (اختياري)</li>
+            <li><strong>مكان العمل</strong> (مطلوب، يجب أن يطابق اسم موقع تدريب مسجل)</li>
             <li><strong>كلمة المرور</strong> (اختياري، افتراضي 12345678)</li>
           </ul>
           <input type="file" accept=".xlsx, .xls" onChange={handleFileChange} />
-          <button onClick={processExcel} disabled={bulkLoading} className="btn-primary">{bulkLoading ? "جاري الرفع..." : "رفع والإضافة"}</button>
-          {bulkResults.success.length > 0 && <div className="success-box">✅ تمت إضافة {bulkResults.success.length} مرشد بنجاح</div>}
-          {bulkResults.errors.length > 0 && <div className="error-box">❌ فشلت إضافة {bulkResults.errors.length} مرشد<ul>{bulkResults.errors.map((e,i)=><li key={i}>{e.email}: {e.error}</li>)}</ul></div>}
+          <button onClick={processExcel} disabled={bulkLoading} className="btn-primary">
+            {bulkLoading ? "جاري الرفع..." : "رفع والإضافة"}
+          </button>
+
+          {bulkResults.success.length > 0 && (
+            <div className="success-box">✅ تمت إضافة {bulkResults.success.length} مرشد بنجاح</div>
+          )}
+          {bulkResults.errors.length > 0 && (
+            <div className="error-box">
+              ❌ فشلت إضافة {bulkResults.errors.length} مرشد
+              <ul>
+                {bulkResults.errors.map((e, idx) => (
+                  <li key={idx}><strong>{e.email}</strong> : {e.error}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>

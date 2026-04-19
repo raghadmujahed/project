@@ -19,17 +19,15 @@ class TrainingPeriodController extends Controller
     public function index(Request $request)
     {
         $query = TrainingPeriod::query();
-        if ($request->has('is_active')) $query->where('is_active', $request->boolean('is_active'));
+        if ($request->has('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
         $periods = $query->latest()->paginate($request->per_page ?? 15);
         return TrainingPeriodResource::collection($periods);
     }
 
     public function store(StoreTrainingPeriodRequest $request)
     {
-        // إذا كان is_active = true، قم بتعطيل الفترات الأخرى أولاً
-        if ($request->is_active) {
-            TrainingPeriod::where('is_active', true)->update(['is_active' => false]);
-        }
         $period = TrainingPeriod::create($request->validated());
         return new TrainingPeriodResource($period);
     }
@@ -41,9 +39,6 @@ class TrainingPeriodController extends Controller
 
     public function update(UpdateTrainingPeriodRequest $request, TrainingPeriod $trainingPeriod)
     {
-        if ($request->has('is_active') && $request->is_active) {
-            TrainingPeriod::where('is_active', true)->where('id', '!=', $trainingPeriod->id)->update(['is_active' => false]);
-        }
         $trainingPeriod->update($request->validated());
         return new TrainingPeriodResource($trainingPeriod);
     }

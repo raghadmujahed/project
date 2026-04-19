@@ -34,34 +34,46 @@ use App\Http\Controllers\Api\{
     TaskSubmissionController
 };
 
-// Routes publiques
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+*/
+
+// Public routes
 Route::post('/login', [UserController::class, 'login'])->name('login');
 
-// Routes protégées
+// Protected routes (require authentication)
 Route::middleware(['auth:sanctum'])->group(function () {
 
+    // ========== AUTH & DASHBOARD ==========
     Route::post('/logout', [UserController::class, 'logout']);
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/user', [UserController::class, 'currentUser']);
 
-    // Utilisateurs, rôles, départements
+    // ========== USERS, ROLES, DEPARTMENTS ==========
     Route::apiResource('users', UserController::class);
     Route::patch('users/{user}/status', [UserController::class, 'changeStatus']);
     Route::apiResource('roles', RoleController::class);
     Route::apiResource('permissions', PermissionController::class);
     Route::apiResource('departments', DepartmentController::class);
 
-    // Cours, sections, inscriptions
+    // ========== COURSES, SECTIONS, ENROLLMENTS ==========
     Route::apiResource('courses', CourseController::class);
     Route::apiResource('sections', SectionController::class);
     Route::apiResource('enrollments', EnrollmentController::class);
+    Route::get('/backups/{id}', [BackupController::class, 'show']);
+    Route::get('/backups/{id}/table/{tableName}', [BackupController::class, 'getTableData']);
 
-    // Sites et périodes de stage
+    // ========== TRAINING SITES & PERIODS ==========
     Route::apiResource('training-sites', TrainingSiteController::class);
     Route::apiResource('training-periods', TrainingPeriodController::class);
     Route::patch('training-periods/{training_period}/set-active', [TrainingPeriodController::class, 'setActive']);
+    Route::get('/training-periods/active', [TrainingPeriodController::class, 'getActive']);
+    Route::apiResource('backups', BackupController::class);
+    Route::get('backups/{backup}', [BackupController::class, 'show']);
 
-    // Demandes de stage
+    // ========== TRAINING REQUESTS ==========
     Route::apiResource('training-requests', TrainingRequestController::class);
     Route::post('training-requests/{training_request}/send-to-directorate', [TrainingRequestController::class, 'sendToDirectorate']);
     Route::post('training-requests/{training_request}/directorate-approve', [TrainingRequestController::class, 'directorateApprove']);
@@ -69,107 +81,100 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('training-requests/{training_request}/school-approve', [TrainingRequestController::class, 'schoolApprove']);
     Route::post('training-requests/{training_request}/reject', [TrainingRequestController::class, 'reject']);
 
-    // Affectations
+    // ========== TRAINING ASSIGNMENTS ==========
     Route::apiResource('training-assignments', TrainingAssignmentController::class);
 
-    // Présences
+    // ========== ATTENDANCE ==========
     Route::apiResource('attendances', AttendanceController::class);
     Route::patch('attendances/{attendance}/approve', [AttendanceController::class, 'approve']);
     Route::get('attendance-summary', [AttendanceController::class, 'summary']);
 
-    // Journal de stage
+    // ========== TRAINING LOGS ==========
     Route::apiResource('training-logs', TrainingLogController::class);
     Route::post('training-logs/{training_log}/submit', [TrainingLogController::class, 'submit']);
     Route::post('training-logs/{training_log}/review', [TrainingLogController::class, 'review']);
 
-    // Tâches
+    // ========== TASKS & SUBMISSIONS ==========
     Route::apiResource('tasks', TaskController::class);
     Route::post('tasks/{task}/submit', [TaskController::class, 'submit']);
     Route::post('task-submissions/{submission}/grade', [TaskController::class, 'grade']);
 
-    // Évaluations
+    // ========== EVALUATIONS & TEMPLATES ==========
     Route::apiResource('evaluations', EvaluationController::class);
     Route::apiResource('evaluation-templates', EvaluationTemplateController::class);
     Route::post('evaluation-templates/{evaluation_template}/items', [EvaluationTemplateController::class, 'addItem']);
     Route::put('evaluation-items/{item}', [EvaluationTemplateController::class, 'updateItem']);
     Route::delete('evaluation-items/{item}', [EvaluationTemplateController::class, 'deleteItem']);
 
-    // Portfolios
+    // ========== PORTFOLIOS ==========
     Route::apiResource('student-portfolios', StudentPortfolioController::class);
     Route::post('student-portfolios/{student_portfolio}/entries', [StudentPortfolioController::class, 'addEntry']);
     Route::put('portfolio-entries/{entry}', [StudentPortfolioController::class, 'updateEntry']);
     Route::delete('portfolio-entries/{entry}', [StudentPortfolioController::class, 'deleteEntry']);
+    Route::get('/my-portfolio', [StudentPortfolioController::class, 'getMyPortfolio']);
 
-    // Visites superviseur
+    // ========== SUPERVISOR VISITS ==========
     Route::apiResource('supervisor-visits', SupervisorVisitController::class);
     Route::post('supervisor-visits/{supervisor_visit}/complete', [SupervisorVisitController::class, 'complete']);
 
-    // Lettres officielles
+    // ========== OFFICIAL LETTERS ==========
     Route::apiResource('official-letters', OfficialLetterController::class);
     Route::post('official-letters/{official_letter}/send', [OfficialLetterController::class, 'send']);
     Route::post('official-letters/{official_letter}/receive', [OfficialLetterController::class, 'receive']);
     Route::post('official-letters/{official_letter}/approve', [OfficialLetterController::class, 'approve']);
 
-    // Messages
+    // ========== MESSAGES ==========
     Route::apiResource('conversations', ConversationController::class);
     Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage']);
 
-    // Annonces
+    // ========== ANNOUNCEMENTS ==========
     Route::apiResource('announcements', AnnouncementController::class);
 
-    // Notifications
+    // ========== NOTIFICATIONS ==========
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::patch('notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']);
     Route::delete('notifications/{notification}', [NotificationController::class, 'destroy']);
 
-    // Notes
+    // ========== NOTES ==========
     Route::apiResource('notes', NoteController::class);
 
-    // Planning hebdomadaire
+    // ========== WEEKLY SCHEDULES ==========
     Route::apiResource('weekly-schedules', WeeklyScheduleController::class);
 
-    // Feature flags
+    // ========== FEATURE FLAGS ==========
     Route::get('feature-flags', [FeatureFlagController::class, 'index']);
     Route::patch('feature-flags/{feature_flag}', [FeatureFlagController::class, 'update']);
     Route::get('feature-flags/check/{name}', [FeatureFlagController::class, 'check']);
 
-    // Sauvegardes
+    // ========== BACKUPS ==========
     Route::apiResource('backups', BackupController::class);
     Route::post('backups/{backup}/restore', [BackupController::class, 'restore']);
 
-    // Logs d'activité
+    // ========== ACTIVITY LOGS ==========
     Route::apiResource('activity-logs', ActivityLogController::class);
 
-    // ========== ROUTES ÉTUDIANTS ==========
+    // ========== STUDENT SPECIFIC ROUTES ==========
     Route::prefix('student')->group(function () {
         Route::get('/training-requests', [TrainingRequestController::class, 'studentIndex']);
         Route::post('/training-requests', [TrainingRequestController::class, 'studentStore']);
         Route::get('/schedule', [WeeklyScheduleController::class, 'studentSchedule']);
-        
-        // Training logs
+
         Route::get('/training-logs', [TrainingLogController::class, 'getTrainingLogs']);
         Route::post('/training-logs', [TrainingLogController::class, 'store']);
         Route::put('/training-logs/{training_log}', [TrainingLogController::class, 'update']);
         Route::post('/training-logs/{training_log}/submit', [TrainingLogController::class, 'submit']);
-        
-        // Portfolio
+
         Route::get('/portfolio', [StudentPortfolioController::class, 'show']);
         Route::post('/portfolio/entries', [PortfolioEntryController::class, 'store']);
         Route::put('/portfolio/entries/{entry}', [PortfolioEntryController::class, 'update']);
         Route::delete('/portfolio/entries/{entry}', [PortfolioEntryController::class, 'destroy']);
-        
-        // Tâches étudiant
+
         Route::get('/tasks', [TaskController::class, 'studentIndex']);
         Route::post('/tasks/{task}/submit', [TaskSubmissionController::class, 'store']);
-        
-        // Notifications étudiant
-        
-Route::get('/notifications', [NotificationController::class, 'index']);
-Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
-    });
 
-    // Portfolio personnel
-    Route::get('/my-portfolio', [StudentPortfolioController::class, 'getMyPortfolio']);
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
+    });
 });

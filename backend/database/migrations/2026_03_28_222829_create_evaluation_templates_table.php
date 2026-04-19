@@ -25,6 +25,7 @@ return new class extends Migration
             $table->index('department_id');
 
         $table->index('name');
+     $table->softDeletes();
 
     $table->timestamps();
 });

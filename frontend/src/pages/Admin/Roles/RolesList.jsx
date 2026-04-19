@@ -21,7 +21,6 @@ export default function RolesList() {
     <div>
       <div className="page-header">
         <h1>إدارة الأدوار والصلاحيات</h1>
-        <Link to="/admin/roles/create" className="btn-primary">+ إضافة دور جديد</Link>
       </div>
       <table className="data-table">
         <thead>

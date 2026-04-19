@@ -2,35 +2,26 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MainLayout from "../app/layouts/MainLayout";
 import ProtectedRoute from "./ProtectedRoute";
 
+// Auth
 import Login from "../pages/auth/Login";
 
-// Admin
-import AdminDashboard from "../pages/dashboard/AdminDashboard";
-import UsersList from "../pages/Admin/Users/UsersList";
-import RolesList from "../pages/admin/Roles/RolesList";
-import RoleForm from "../pages/admin/Roles/RoleForm";
-import PermissionsList from "../pages/admin/Permissions/PermissionsList";
-import DepartmentsList from "../pages/admin/Departments/DepartmentsList";
-import DepartmentForm from "../pages/admin/Departments/DepartmentForm";
-import CoursesList from "../pages/admin/Courses/CoursesList";
-import CourseForm from "../pages/admin/Courses/CourseForm";
-import SectionsList from "../pages/Admin/Sections/SectionsList";
-import SectionForm from "../pages/Admin/Sections/SectionForm";
-import EnrollmentsList from "../pages/Admin/Enrollments/EnrollmentsList";
-import EnrollmentForm from "../pages/Admin/Enrollments/EnrollmentForm";
-import TrainingSitesList from "../pages/admin/TrainingSites/TrainingSitesList";
-import TrainingSiteForm from "../pages/admin/TrainingSites/TrainingSiteForm";
-import TrainingPeriodsList from "../pages/admin/TrainingPeriods/TrainingPeriodsList";
-import TrainingPeriodForm from "../pages/admin/TrainingPeriods/TrainingPeriodForm";
-import AnnouncementsList from "../pages/admin/Announcements/AnnouncementsList";
-import AnnouncementForm from "../pages/admin/Announcements/AnnouncementForm";
-import BackupsList from "../pages/admin/Backups/BackupsList";
-import ActivityLogsList from "../pages/admin/ActivityLogs/ActivityLogsList";
-import FeatureFlagsList from "../pages/admin/FeatureFlags/FeatureFlagsList";
-import EvaluationTemplatesList from "../pages/admin/EvaluationTemplates/EvaluationTemplatesList";
-import EvaluationTemplateForm from "../pages/admin/EvaluationTemplates/EvaluationTemplateForm";
+// Common
+import Profile from "../pages/common/Profile";
+import ChangePassword from "../pages/common/ChangePassword";
+import Notifications from "../pages/common/Notifications";
 
-// User forms
+// Dashboards
+import AdminDashboard from "../pages/dashboard/AdminDashboard";
+import StudentDashboard from "../pages/dashboard/StudentDashboard";
+import SupervisorDashboard from "../pages/dashboard/SupervisorDashboard";
+import MentorDashboard from "../pages/dashboard/MentorDashboard";
+import CoordinatorDashboard from "../pages/dashboard/CoordinatorDashboard";
+import PrincipalDashboard from "../pages/dashboard/PrincipalDashboard";
+import HealthDirectorateDashboard from "../pages/dashboard/HealthDirectorateDashboard";
+import EducationDirectorateDashboard from "../pages/dashboard/EducationDirectorateDashboard";
+
+// Admin: Users
+import UsersList from "../pages/Admin/Users/UsersList";
 import AddStudent from "../pages/Admin/Users/AddStudent";
 import AddTeacher from "../pages/Admin/Users/AddTeacher";
 import AddCounselor from "../pages/Admin/Users/AddCounselor";
@@ -38,25 +29,64 @@ import AddPsychologist from "../pages/Admin/Users/AddPsychologist";
 import AddAcademicSupervisor from "../pages/Admin/Users/AddAcademicSupervisor";
 import AddSchoolManager from "../pages/Admin/Users/AddSchoolManager";
 
+// Admin: Roles & Permissions
+import RolesList from "../pages/admin/Roles/RolesList";
+import RoleForm from "../pages/admin/Roles/RoleForm";
+import PermissionsList from "../pages/admin/Permissions/PermissionsList";
+
+// Admin: Departments
+import DepartmentsList from "../pages/admin/Departments/DepartmentsList";
+import DepartmentForm from "../pages/admin/Departments/DepartmentForm";
+
+// Admin: Courses
+import CoursesList from "../pages/admin/Courses/CoursesList";
+import CourseForm from "../pages/admin/Courses/CourseForm";
+
+// Admin: Sections
+import SectionsList from "../pages/Admin/Sections/SectionsList";
+import SectionForm from "../pages/Admin/Sections/SectionForm";
+import BulkUploadSections from "../pages/Admin/Sections/BulkUploadSections";
+import AddStudentsToSection from "../pages/Admin/Sections/AddStudentsToSection";
+
+// Admin: Enrollments
+import EnrollmentsList from "../pages/Admin/Enrollments/EnrollmentsList";
+import EnrollmentForm from "../pages/Admin/Enrollments/EnrollmentForm";
+
+// Admin: Training Sites & Periods
+import TrainingSitesList from "../pages/admin/TrainingSites/TrainingSitesList";
+import TrainingSiteForm from "../pages/admin/TrainingSites/TrainingSiteForm";
+import TrainingPeriodsList from "../pages/admin/TrainingPeriods/TrainingPeriodsList";
+import TrainingPeriodForm from "../pages/admin/TrainingPeriods/TrainingPeriodForm";
+
+// Admin: Announcements
+import AnnouncementsList from "../pages/admin/Announcements/AnnouncementsList";
+import AnnouncementForm from "../pages/admin/Announcements/AnnouncementForm";
+
+// Admin: System
+import BackupsList from "../pages/admin/Backups/BackupsList";
+import BackupDetails from "../pages/Admin/Backups/BackupDetails";
+import ActivityLogsList from "../pages/admin/ActivityLogs/ActivityLogsList";
+import FeatureFlagsList from "../pages/admin/FeatureFlags/FeatureFlagsList";
+
+import ImportSections from "../pages/Admin/Sections/ImportSections";
+import BulkAddStudents from "../pages/Admin/Sections/BulkAddStudents";
+
+// Admin: Evaluation
+import EvaluationTemplatesList from "../pages/admin/EvaluationTemplates/EvaluationTemplatesList";
+import EvaluationTemplateForm from "../pages/admin/EvaluationTemplates/EvaluationTemplateForm";
+
 // Reports
 import ReportsDashboard from "../pages/reports/ReportsDashboard";
 
-// Student
-import StudentDashboard from "../pages/dashboard/StudentDashboard";
+// Student Portal
 import Schedule from "../pages/student/Schedule";
 import Portfolio from "../pages/student/Portfolio";
 import TrainingLog from "../pages/student/TrainingLog";
 import Assignments from "../pages/student/Assignments";
 import NotificationsUpdates from "../pages/student/NotificationsUpdates";
-import TrainingRequest from "../pages/Student/TrainingRequest"; // استيراد TrainingRequest
+import TrainingRequest from "../pages/Student/TrainingRequest";
 
-// Common
-import Profile from "../pages/common/Profile";
-import ChangePassword from "../pages/common/ChangePassword";
-import Notifications from "../pages/common/Notifications";
-
-// Supervisor
-import SupervisorDashboard from "../pages/dashboard/SupervisorDashboard";
+// Supervisor Portal
 import Tasks from "../pages/supervisor/Tasks";
 import FieldVisits from "../pages/supervisor/FieldVisits";
 import Sections from "../pages/supervisor/Sections";
@@ -64,27 +94,20 @@ import Evaluations from "../pages/supervisor/Evaluations";
 import SupervisorReports from "../pages/supervisor/Reports";
 import Submissions from "../pages/supervisor/Submissions";
 
-// Mentor
-import MentorDashboard from "../pages/dashboard/MentorDashboard";
+// Mentor Portal
 import Attendance from "../pages/mentor/Attendance";
 
-// Coordinator
-import CoordinatorDashboard from "../pages/dashboard/CoordinatorDashboard";
-
-// Principal
-import PrincipalDashboard from "../pages/dashboard/PrincipalDashboard";
+// Principal Portal
 import PrincipalProfile from "../pages/principal/Profile";
 import MentorAssignment from "../pages/principal/MentorAssignment";
 import TraineeStudents from "../pages/principal/TraineeStudents";
 import PrincipalOfficialLetters from "../pages/principal/OfficialLetters";
 
-// Health Directorate
-import HealthDirectorateDashboard from "../pages/dashboard/HealthDirectorateDashboard";
-
 // Education Directorate
-import EducationDirectorateDashboard from "../pages/dashboard/EducationDirectorateDashboard";
-import TrainingSites from "../pages/educationDirectorate/TrainingSites";
+import EducationTrainingSites from "../pages/educationDirectorate/TrainingSites";
 import EducationOfficialLetters from "../pages/educationDirectorate/OfficialLetters";
+import TableData from "../pages/Admin/Backups/TableData";
+
 
 export default function AppRouter() {
   return (
@@ -102,32 +125,24 @@ export default function AppRouter() {
           {/* Dashboard */}
           <Route path="/dashboard" element={<AdminDashboard />} />
 
+
+// داخل Routes
+<Route path="/admin/backups/:id/table/:tableName" element={<TableData />} />
+
           {/* Users Management */}
           <Route path="/admin/users" element={<UsersList />} />
-
-          {/* Student routes */}
           <Route path="/admin/users/add/student" element={<AddStudent />} />
           <Route path="/admin/users/edit/student/:id" element={<AddStudent />} />
-
-          {/* Teacher routes */}
           <Route path="/admin/users/add/teacher" element={<AddTeacher />} />
           <Route path="/admin/users/edit/teacher/:id" element={<AddTeacher />} />
-
-          {/* Counselor routes */}
           <Route path="/admin/users/add/counselor" element={<AddCounselor />} />
           <Route path="/admin/users/edit/counselor/:id" element={<AddCounselor />} />
-
-          {/* Psychologist routes */}
           <Route path="/admin/users/add/psychologist" element={<AddPsychologist />} />
           <Route path="/admin/users/edit/psychologist/:id" element={<AddPsychologist />} />
-
-          {/* Academic Supervisor routes */}
           <Route path="/admin/users/add/academic-supervisor" element={<AddAcademicSupervisor />} />
           <Route path="/admin/users/edit/academic-supervisor/:id" element={<AddAcademicSupervisor />} />
-
-          {/* school manager */}
-          <Route path="/admin/users/add/admin" element={<AddSchoolManager />} />
-          <Route path="/admin/users/edit/admin/:id" element={<AddSchoolManager />} />
+          <Route path="/admin/users/add/schoolmanager" element={<AddSchoolManager />} />
+          <Route path="/admin/users/edit/schoolmanager/:id" element={<AddSchoolManager />} />
 
           {/* Roles & Permissions */}
           <Route path="/admin/roles" element={<RolesList />} />
@@ -149,10 +164,15 @@ export default function AppRouter() {
           <Route path="/admin/sections" element={<SectionsList />} />
           <Route path="/admin/sections/create" element={<SectionForm />} />
           <Route path="/admin/sections/edit/:id" element={<SectionForm />} />
+          <Route path="/admin/sections/bulk-upload" element={<BulkUploadSections />} />
+          <Route path="/admin/sections/:id/add-students" element={<AddStudentsToSection />} />
 
           {/* Enrollments */}
           <Route path="/admin/enrollments" element={<EnrollmentsList />} />
           <Route path="/admin/enrollments/create" element={<EnrollmentForm />} />
+
+          <Route path="admin/sections/import" element={<ImportSections />} />
+          <Route path="admin/sections/add-students-bulk" element={<BulkAddStudents />} />         
 
           {/* Training Sites */}
           <Route path="/admin/training-sites" element={<TrainingSitesList />} />
@@ -171,6 +191,7 @@ export default function AppRouter() {
 
           {/* System */}
           <Route path="/admin/backups" element={<BackupsList />} />
+          <Route path="/admin/backups/:id" element={<BackupDetails />} />
           <Route path="/admin/activity-logs" element={<ActivityLogsList />} />
           <Route path="/admin/feature-flags" element={<FeatureFlagsList />} />
 
@@ -219,7 +240,7 @@ export default function AppRouter() {
 
           {/* Education Directorate Portal */}
           <Route path="/education/dashboard" element={<EducationDirectorateDashboard />} />
-          <Route path="/education/training-sites" element={<TrainingSites />} />
+          <Route path="/education/training-sites" element={<EducationTrainingSites />} />
           <Route path="/education/official-letters" element={<EducationOfficialLetters />} />
 
           {/* Common */}

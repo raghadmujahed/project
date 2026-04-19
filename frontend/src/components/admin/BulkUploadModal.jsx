@@ -25,11 +25,11 @@ export default function BulkUploadModal({ isOpen, onClose, onSuccess, roleId = 5
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
-        const binaryData = evt.target.result;
-        const workbook = XLSX.read(binaryData, { type: "binary" });
+        const arrayBuffer = evt.target.result;
+        const workbook = XLSX.read(arrayBuffer, { type: "array" });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
-        const rows = XLSX.utils.sheet_to_json(worksheet);
+        let rows = XLSX.utils.sheet_to_json(worksheet);
 
         if (rows.length === 0) {
           alert("الملف فارغ أو لا يحتوي على بيانات");
@@ -37,24 +37,60 @@ export default function BulkUploadModal({ isOpen, onClose, onSuccess, roleId = 5
           return;
         }
 
+        // تنظيف أسماء الأعمدة من المسافات الزائدة
+        const cleanRows = rows.map(row => {
+          const clean = {};
+          Object.keys(row).forEach(key => {
+            const cleanKey = key.trim();
+            clean[cleanKey] = row[key];
+          });
+          return clean;
+        });
+
         // تحويل الصفوف إلى كائنات المستخدم
-        const users = rows.map((row) => ({
+        const users = cleanRows.map((row) => ({
           name: row["الاسم الكامل"] || row["name"] || "",
           email: row["البريد الإلكتروني"] || row["email"] || "",
+          phone: row["رقم الهاتف"] || row["phone"] || "",              // إضافة الهاتف
           password: row["كلمة المرور"] || row["password"] || "12345678",
           password_confirmation: row["كلمة المرور"] || row["password"] || "12345678",
-          university_id: row["الرقم الجامعي"] || row["university_id"] || "",
+          university_id: String(row["الرقم الجامعي"] || row["university_id"] || ""),  // تحويل إلى نص
           major: row["التخصص"] || row["major"] || "",
           role_id: roleId,
           status: "active",
         }));
 
-        // التحقق من البيانات الأساسية
-        const validUsers = users.filter(
-          (u) => u.name && u.email && u.university_id
-        );
+        // التحقق من البيانات الأساسية حسب الدور
+        const isStudent = (roleId == 2); // افتراض أن role_id=2 للطالب
+        const validUsers = [];
+        const invalidUsers = [];
+
+        users.forEach((user, idx) => {
+          const missing = [];
+          if (!user.name) missing.push("الاسم الكامل");
+          if (!user.email) missing.push("البريد الإلكتروني");
+          if (!user.university_id) missing.push("الرقم الجامعي");
+          if (isStudent && !user.major) missing.push("التخصص");
+
+          if (missing.length === 0) {
+            validUsers.push(user);
+          } else {
+            invalidUsers.push({
+              row: idx + 2,
+              email: user.email || "غير معروف",
+              missing,
+            });
+          }
+        });
+
+        if (invalidUsers.length > 0) {
+          const errorDetails = invalidUsers.map(u =>
+            `الصف ${u.row}: ${u.email} - ناقص: ${u.missing.join(", ")}`
+          ).join("\n");
+          alert(`البيانات غير كاملة في بعض الصفوف:\n${errorDetails}`);
+        }
+
         if (validUsers.length === 0) {
-          alert("لا توجد بيانات صالحة للإضافة (تأكد من وجود الاسم، البريد، الرقم الجامعي)");
           setLoading(false);
           return;
         }
@@ -77,16 +113,17 @@ export default function BulkUploadModal({ isOpen, onClose, onSuccess, roleId = 5
         if (successList.length) {
           onSuccess?.(); // تحديث القائمة الرئيسية
           setFile(null);
+          // إذا لم يغلق النافذة تلقائياً، يبقى المستخدم يرى النتائج
         }
       } catch (err) {
         console.error(err);
-        alert("حدث خطأ أثناء معالجة الملف");
+        alert("حدث خطأ أثناء معالجة الملف: " + err.message);
       } finally {
         setLoading(false);
       }
     };
 
-    reader.readAsBinaryString(file);
+    reader.readAsArrayBuffer(file);  // استخدام readAsArrayBuffer بدلاً من readAsBinaryString
   };
 
   if (!isOpen) return null;
@@ -104,7 +141,8 @@ export default function BulkUploadModal({ isOpen, onClose, onSuccess, roleId = 5
             <li><strong>الاسم الكامل</strong> (مطلوب)</li>
             <li><strong>البريد الإلكتروني</strong> (مطلوب)</li>
             <li><strong>الرقم الجامعي</strong> (مطلوب)</li>
-            <li><strong>التخصص</strong> (اختياري)</li>
+            <li><strong>رقم الهاتف</strong> (اختياري)</li>
+            <li><strong>التخصص</strong> (مطلوب للطلاب، اختياري لبقية الأدوار)</li>
             <li><strong>كلمة المرور</strong> (اختياري، افتراضي 12345678)</li>
           </ul>
           <input type="file" accept=".xlsx, .xls" onChange={handleFileChange} />
@@ -122,7 +160,7 @@ export default function BulkUploadModal({ isOpen, onClose, onSuccess, roleId = 5
               <h4>❌ فشلت إضافة {results.errors.length} مستخدم</h4>
               <ul>
                 {results.errors.map((e, idx) => (
-                  <li key={idx}>{e.email} : {e.error}</li>
+                  <li key={idx}><strong>{e.email}</strong> : {e.error}</li>
                 ))}
               </ul>
             </div>

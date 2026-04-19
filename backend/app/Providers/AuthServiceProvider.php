@@ -45,6 +45,7 @@ class AuthServiceProvider extends ServiceProvider
         StudentPortfolio::class => StudentPortfolioPolicy::class, // إذا كان لديك
          EvaluationTemplate::class => EvaluationTemplatePolicy::class,
     Evaluation::class => EvaluationPolicy::class,
+    
     ];
 
     public function boot(): void

@@ -11,56 +11,51 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
 
-            $table->string('university_id')->unique()->index()->nullable();
+            // المعرف الجامعي (رقم الطالب أو المعلم)
+            $table->string('university_id')->nullable()->unique()->index();
+
+            // المعلومات الأساسية
             $table->string('name');
             $table->string('email')->nullable()->unique();
             $table->string('password');
-
             $table->timestamp('email_verified_at')->nullable();
 
+            // الحالة
             $table->enum('status', ['active', 'inactive', 'suspended'])
                 ->default('active');
 
-
-            // Department
-            $table->unsignedBigInteger('department_id')->nullable();
-
-            $table->foreignId('role_id')->constrained()->cascadeOnDelete();
-
-            $table->foreign('department_id')
-                ->references('id')
-                ->on('departments')
+            // القسم الأكاديمي (علاقة بجدول departments)
+            $table->foreignId('department_id')
+                ->nullable()
+                ->constrained('departments')
                 ->nullOnDelete();
 
-            // Additional fields
+            // الدور (علاقة بجدول roles)
+            $table->foreignId('role_id')
+                ->constrained('roles')
+                ->cascadeOnDelete();
+
+            // رقم الهاتف
             $table->string('phone')->nullable();
 
-             $table->string('major')->nullable();
-        // حقول المعلم ومدير المدرسة
-        $table->string('subject')->nullable();
-        $table->string('school_name')->nullable();
-        // حقل القسم للمشرف الأكاديمي
-        $table->string('academic_department')->nullable();
-        // يمكن إضافة أي حقول أخرى حسب الحاجة
+            // التخصص (للطالب) أو المادة (للمعلم) – حقل موحد
+            $table->string('major')->nullable();
 
-        $table->string('institution_name')->nullable();
+            // موقع التدريب / مكان العمل (علاقة بجدول training_sites)
+            $table->foreignId('training_site_id')
+                ->nullable()
+                ->constrained('training_sites')
+                ->nullOnDelete();
 
-         $table->foreignId('training_site_id')
-                  ->nullable()
-                  ->constrained('training_sites')
-                  ->onDelete('set null');
-
+            // توكن تذكر الدخول والحذف الناعم
             $table->rememberToken();
             $table->softDeletes();
             $table->timestamps();
 
-            // =========================
-            // INDEXES (added section)
-            // =========================
+            // الفهارس الإضافية
             $table->index('status');
             $table->index('department_id');
             $table->index('deleted_at');
-
             $table->index(['department_id', 'status']);
         });
     }

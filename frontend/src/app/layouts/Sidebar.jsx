@@ -20,7 +20,6 @@ const menus = {
     { name: "إدارة الأقسام", path: "/admin/departments" },
     { name: "إدارة المساقات", path: "/admin/courses" },
     { name: "إدارة الشعب", path: "/admin/sections" },
-    { name: "تسجيل الطلاب في الشعب", path: "/admin/enrollments" },
     { name: "إدارة مواقع التدريب", path: "/admin/training-sites" },
     { name: "إدارة الفترات التدريبية", path: "/admin/training-periods" },
     { name: "إدارة الإعلانات", path: "/admin/announcements" },

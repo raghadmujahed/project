@@ -18,22 +18,6 @@ class EvaluationTemplateController extends Controller
         $this->authorizeResource(EvaluationTemplate::class, 'evaluation_template');
     }
 
-    public function index(Request $request)
-    {
-        $query = EvaluationTemplate::with('items');
-        
-        if (!auth()->user()->isAdmin()) {
-            $query->where('department_id', auth()->user()->department_id);
-        }
-        
-        if ($request->has('form_type')) {
-            $query->where('form_type', $request->form_type);
-        }
-        
-        $templates = $query->paginate($request->per_page ?? 15);
-        return EvaluationTemplateResource::collection($templates);
-    }
-
     public function store(StoreEvaluationTemplateRequest $request)
     {
         $data = $request->validated();
@@ -44,10 +28,7 @@ class EvaluationTemplateController extends Controller
         return new EvaluationTemplateResource($evaluationTemplate);
     }
 
-    public function show(EvaluationTemplate $evaluationTemplate)
-    {
-        return new EvaluationTemplateResource($evaluationTemplate->load('items'));
-    }
+
 
     public function update(UpdateEvaluationTemplateRequest $request, EvaluationTemplate $evaluationTemplate)
     {
@@ -60,6 +41,26 @@ class EvaluationTemplateController extends Controller
         $evaluationTemplate->delete();
         return response()->json(['message' => 'تم حذف القالب']);
     }
+    public function index(Request $request)
+{
+    $query = EvaluationTemplate::with('items'); // إضافة with('items')
+    
+    if (!auth()->user()->isAdmin()) {
+        $query->where('department_id', auth()->user()->department_id);
+    }
+    
+    if ($request->has('form_type')) {
+        $query->where('form_type', $request->form_type);
+    }
+    
+    $templates = $query->paginate($request->per_page ?? 15);
+    return EvaluationTemplateResource::collection($templates);
+}
+
+public function show(EvaluationTemplate $evaluationTemplate)
+{
+    return new EvaluationTemplateResource($evaluationTemplate->load('items'));
+}
 
     public function addItem(StoreEvaluationItemRequest $request, EvaluationTemplate $evaluationTemplate)
     {
@@ -78,4 +79,5 @@ class EvaluationTemplateController extends Controller
         $item->delete();
         return response()->json(['message' => 'تم حذف البند']);
     }
+    
 }

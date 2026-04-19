@@ -6,18 +6,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, LogsActivity;
 
     protected $fillable = [
         'university_id', 'name', 'email', 'password', 'status',
-        'department_id', 'role_id', 'phone', 'major', 'subject', 'school_name', 'academic_department',
-            'institution_name', 
-                'training_site_id',
-
-
+        'department_id', 'role_id', 'phone', 'major',
+        'training_site_id',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -26,19 +25,30 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
     ];
 
-    // العلاقات
+    // ================= Activity Log =================
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
+
+    // ================= العلاقات =================
+
     public function department()
     {
         return $this->belongsTo(Department::class);
     }
-    public function hasPermission($permission)
-{
-    return $this->role && $this->role->permissions->contains('name', $permission);
-}
 
     public function role()
     {
         return $this->belongsTo(Role::class);
+    }
+
+    public function trainingSite()
+    {
+        return $this->belongsTo(TrainingSite::class, 'training_site_id');
     }
 
     public function trainingRequests()
@@ -54,6 +64,16 @@ class User extends Authenticatable
     public function evaluationsGiven()
     {
         return $this->hasMany(Evaluation::class, 'evaluator_id');
+    }
+
+    public function evaluations()
+    {
+        return $this->hasMany(Evaluation::class, 'evaluator_id');
+    }
+
+    public function evaluationTemplates()
+    {
+        return $this->hasMany(EvaluationTemplate::class, 'department_id', 'department_id');
     }
 
     public function messagesSent()
@@ -130,41 +150,37 @@ class User extends Authenticatable
     {
         return $this->hasMany(Notification::class, 'user_id');
     }
+
     public function submittedWeeklySchedules()
-{
-    return $this->hasMany(WeeklySchedule::class, 'submitted_by');
-}
+    {
+        return $this->hasMany(WeeklySchedule::class, 'submitted_by');
+    }
 
-public function enrollments()
-{
-    return $this->hasMany(Enrollment::class);
-}
-public function getFeaturesAttribute()
-{
-    // نقرأ قيمة الميزة من جدول feature_flags
-    $flag = \App\Models\FeatureFlag::where('name', 'training_requests.create')->first();
-    return [
-        'training_requests.create' => $flag ? (int) $flag->is_active : 0,
-    ];
-}
-// app/Models/User.php
+    public function enrollments()
+    {
+        return $this->hasMany(Enrollment::class);
+    }
 
-public function trainingSite()
-{
-    return $this->belongsTo(TrainingSite::class, 'training_site_id');
-}
-public function isAdmin()
-{
-    return $this->role?->name === 'admin';
-}
+    // ================= صلاحيات =================
 
-public function evaluationTemplates()
-{
-    return $this->hasMany(EvaluationTemplate::class, 'department_id', 'department_id');
-}
+    public function hasPermission($permission)
+    {
+        return $this->role && $this->role->permissions->contains('name', $permission);
+    }
 
-public function evaluations()
-{
-    return $this->hasMany(Evaluation::class, 'evaluator_id');
-}
+    public function isAdmin()
+    {
+        return $this->role?->name === 'admin';
+    }
+
+    // ================= Features =================
+
+    public function getFeaturesAttribute()
+    {
+        $flag = \App\Models\FeatureFlag::where('name', 'training_requests.create')->first();
+
+        return [
+            'training_requests.create' => $flag ? (int) $flag->is_active : 0,
+        ];
+    }
 }
